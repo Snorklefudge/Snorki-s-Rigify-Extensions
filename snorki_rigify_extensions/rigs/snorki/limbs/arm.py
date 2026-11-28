@@ -5,61 +5,7 @@ import bpy
 from ......rigs.limbs.arm import Rig as ArmRig
 from ......utils.switch_parent import SwitchParentBuilder
 
-from ..utils import get_parent_list, set_parent_list, resolve_parent_bones
-
-
-# ---------------------------------------------------------------------------
-# Operators
-# ---------------------------------------------------------------------------
-
-class SNORKI_OT_arm_parent_add(bpy.types.Operator):
-    """Add all other selected pose bones as extra IK hand parents"""
-    bl_idname  = "snorki_rigify.arm_parent_add"
-    bl_label   = "Add Selected Bone as IK Parent"
-    bl_options = {'UNDO', 'INTERNAL'}
-
-    def execute(self, context):
-        pb = context.active_pose_bone
-        if not pb:
-            self.report({'WARNING'}, "No active pose bone.")
-            return {'CANCELLED'}
-
-        selected = [b.name for b in context.selected_pose_bones if b != pb]
-        if not selected:
-            self.report({'WARNING'}, "Select another bone to add as parent.")
-            return {'CANCELLED'}
-
-        params = pb.rigify_parameters
-        lst = get_parent_list(params, 'extra_ik_parents')
-
-        changed = False
-        for name in selected:
-            if name not in lst:
-                lst.append(name)
-                changed = True
-
-        if changed:
-            set_parent_list(params, lst, 'extra_ik_parents')
-        return {'FINISHED'}
-
-
-class SNORKI_OT_arm_parent_remove(bpy.types.Operator):
-    """Remove this entry from the IK parent list"""
-    bl_idname  = "snorki_rigify.arm_parent_remove"
-    bl_label   = "Remove IK Parent"
-    bl_options = {'UNDO', 'INTERNAL'}
-
-    index: bpy.props.IntProperty()
-
-    def execute(self, context):
-        pb = context.active_pose_bone
-        if not pb:
-            return {'CANCELLED'}
-        lst = get_parent_list(pb.rigify_parameters, 'extra_ik_parents')
-        if 0 <= self.index < len(lst):
-            lst.pop(self.index)
-            set_parent_list(pb.rigify_parameters, lst, 'extra_ik_parents')
-        return {'FINISHED'}
+from ..utils import get_parent_list, resolve_parent_bones, draw_parent_list
 
 
 # ---------------------------------------------------------------------------
@@ -114,42 +60,9 @@ class Rig(ArmRig):
         super().parameters_ui(layout, params, end='Hand')
 
         layout.separator()
-        layout.label(text="Extra IK Hand Parents:")
-        box = layout.box()
-
-        lst = get_parent_list(params, 'extra_ik_parents')
-        if not lst:
-            box.label(text="No extra parents.", icon='INFO')
-        else:
-            for i, name in enumerate(lst):
-                row = box.row(align=True)
-                row.label(text=name, icon='BONE_DATA')
-                op = row.operator("snorki_rigify.arm_parent_remove", text="", icon='X')
-                op.index = i
-
-        box.operator("snorki_rigify.arm_parent_add",
-                     text="Add Selected Bone as IK Parent", icon='EYEDROPPER')
-        box.label(text="Select upper_arm bone + target, then click Add.", icon='INFO')
-
-
-# ---------------------------------------------------------------------------
-# Registration
-# ---------------------------------------------------------------------------
-
-classes = (
-    SNORKI_OT_arm_parent_add,
-    SNORKI_OT_arm_parent_remove,
-)
-
-
-def register():
-    for cls in classes:
-        bpy.utils.register_class(cls)
-
-
-def unregister():
-    for cls in reversed(classes):
-        bpy.utils.unregister_class(cls)
+        draw_parent_list(layout, params, 'extra_ik_parents', "Extra IK Hand Parents:",
+                         "Add Selected Bone as IK Parent",
+                         "Select upper_arm bone + target, then click Add.")
 
 
 # ---------------------------------------------------------------------------
