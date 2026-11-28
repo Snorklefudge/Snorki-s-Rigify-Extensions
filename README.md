@@ -6,6 +6,15 @@ A [Rigify](https://docs.blender.org/manual/en/latest/addons/rigging/rigify/index
 
 ---
 
+## What's new in 1.2
+
+- **New rig type `snorki.face.mouth`:** game-friendly mouth rig with corner/mid/tweak controls and sliders for close, zipper, sticky lips, pucker, funnel and lip roll ([setup guide](docs/mouth.md))
+- **Pick parents in the viewport:** new **Pick** button next to **Add Selected** in `snorki.switchable_parent` and `snorki.limbs.arm`. Click bones in the 3D viewport; the hovered bone is highlighted with its name next to the cursor.
+- **Parent loop warning:** the metarig panel warns when parents depend on each other (e.g. two hands parented to each other), which makes bones jitter
+- Fixed a crash when adding parents outside Pose Mode, and feature set re-registration errors
+
+---
+
 ## Rig Types
 
 ### `snorki.switchable_parent`
