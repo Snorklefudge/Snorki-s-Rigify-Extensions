@@ -4,8 +4,8 @@
 rigify_info = {
     "name": "Snorki's Rigify Extensions",
     "author": "",
-    "description": "Adds snorki.switchable_parent, snorki.limbs.arm and snorki.face.mouth Rigify rig types",
-    "version": (1, 2, 0),
+    "description": "Adds snorki.switchable_parent, snorki.limbs.arm and snorki.face (mouth, eye, brow, tongue) Rigify rig types",
+    "version": (1, 3, 0),
     "blender": (4, 0, 0),
 }
 

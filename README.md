@@ -2,9 +2,15 @@
 
 [![Ko-fi](https://img.shields.io/badge/Support%20me%20on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/snorklefudge)
 
-A [Rigify](https://docs.blender.org/manual/en/latest/addons/rigging/rigify/index.html) feature set for Blender 5.0+ that adds custom rig types for switchable parent setups on props and limbs, plus a game-friendly mouth rig.
+A [Rigify](https://docs.blender.org/manual/en/latest/addons/rigging/rigify/index.html) feature set for Blender 5.0+ that adds custom rig types for switchable parent setups on props and limbs, plus game-friendly face rigs (mouth, eyes, brows, tongue).
 
 ---
+
+## What's new in 1.3
+
+- **New rig type `snorki.face.eye`:** one bone per eye, look-at targets, eyelids driven by your shape keys from a viewport lid control and sliders ([setup guide](docs/eye-brow.md))
+- **New rig type `snorki.face.brow`:** brow chain with main, inner/outer and tweak controls ([setup guide](docs/eye-brow.md))
+- **New rig type `snorki.face.tongue`:** root → tip tongue for game engines, tail-style FK with a curl master ([setup guide](docs/tongue.md))
 
 ## What's new in 1.2
 
@@ -71,6 +77,38 @@ A complete mouth rig built from one bone. Uses plain (non-B-Bone) deform bones, 
 
 ---
 
+### `snorki.face.eye`
+
+One bone per eye, with look-at targets and **shape key eyelids**.
+
+- **Targets:** shared `eyes_target` for both eyes plus a per-eye target, with a keyframeable parent switch (face/head ↔ root). Eyes that point outwards at rest keep their rest pose.
+- **Eyelids as shape keys:** drag the lid control down to close (Close shape key) or up to open wide (Wide shape key). Extra eyelid shape keys get sliders. Drivers are added automatically to every mesh bound to the rig.
+- Eye control rotates on top of the target
+
+**Use case:** Cartoon/game characters with blendshape blinks.
+
+---
+
+### `snorki.face.brow`
+
+A brow chain (inner → outer) with a main control, inner/outer controls, smooth in-between points and optional tweaks. Plain stretchy deform bones.
+
+**Use case:** Expressive brows for game characters, pairs with `snorki.face.mouth` and `snorki.face.eye`.
+
+📖 **[Eye & brow setup guide →](docs/eye-brow.md)**
+
+---
+
+### `snorki.face.tongue`
+
+A tongue chain from the root to the tip that works like the Rigify tail: FK controls whose rotation passes down the chain, and a master (drawn at the tip) that curls the tongue. You choose how many bones curl and on which axes. Unlike the default Rigify tongue (built tip → root, B-Bones), the deform bones are plain and form a plain root → tip hierarchy, which is what Unity and Unreal expect.
+
+**Use case:** Game characters that need a simple, animator-friendly tongue.
+
+📖 **[Tongue setup guide →](docs/tongue.md)**
+
+---
+
 ## Installation
 
 1. Download the latest release zip from [Releases](../../releases/latest)
@@ -117,6 +155,28 @@ The rig types will appear in the **Rigify Type** dropdown on any pose bone.
 4. Generate the rig. Sliders appear in **Rig Main Properties** when a mouth control is selected
 
 See the **[mouth setup guide](docs/mouth.md)** for details.
+
+### snorki.face.eye
+
+1. Set each eye bone (head in the eyeball center, tail through the pupil) to `snorki.face.eye`
+2. Type the eyelid shape key names (e.g. Close: `Blink_L`)
+3. Generate, bind the mesh, create the shape keys, then **generate again** so the shape key drivers are created
+
+### snorki.face.brow
+
+1. Make a connected chain along each brow, from the inner end to the outer end
+2. Set the first (inner) bone to `snorki.face.brow`
+3. Generate
+
+See the **[eye & brow setup guide](docs/eye-brow.md)** for details.
+
+### snorki.face.tongue
+
+1. Make a connected chain from the back of the tongue to the tip, parented to the jaw
+2. Set the first (back) bone to `snorki.face.tongue`
+3. Generate
+
+See the **[tongue setup guide](docs/tongue.md)** for details, including converting an existing Rigify tongue.
 
 ---
 

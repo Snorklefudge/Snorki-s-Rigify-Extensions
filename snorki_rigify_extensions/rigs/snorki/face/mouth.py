@@ -20,17 +20,16 @@ from math import radians
 from mathutils import Vector
 
 from ......base_rig import BaseRig
-from ......utils.bones import BoneDict, put_bone, align_bone_z_axis
+from ......utils.bones import BoneDict
 from ......utils.errors import MetarigError
 from ......utils.layers import ControlLayersOption
 from ......utils.naming import (
     strip_org, make_derived_name, make_deformer_name, make_original_name)
-from ......utils.widgets import widget_generator
 from ......utils.widgets_basic import create_circle_widget, create_sphere_widget
 
+from .face_utils import FORWARD, UP, FaceRigMixin
 
-FORWARD = Vector((0, -1, 0))
-UP = Vector((0, 0, 1))
+
 SIDES = ('L', 'R')
 LIPS = ('upper', 'lower')
 
@@ -67,14 +66,7 @@ class Point:
         return -sign if self.lip == 'upper' else sign
 
 
-@widget_generator
-def create_polyline_widget(geom, *, points, cyclic=False):
-    geom.verts.extend(points)
-    count = len(points)
-    geom.edges.extend((i, (i + 1) % count) for i in range(count if cyclic else count - 1))
-
-
-class Rig(BaseRig):
+class Rig(FaceRigMixin, BaseRig):
     """Mouth with corner/mid/tweak controls and lip sliders."""
 
     # ------------------------------------------------------------ discovery
@@ -198,30 +190,6 @@ class Rig(BaseRig):
         other = 'lower' if pt.lip == 'upper' else 'upper'
         return self.point_at(other, pt.side, pt.k)
 
-    def free_bone(self, name):
-        """Unparented bone driven by constraints only (no auto root parent)."""
-        self.set_bone_parent(name, None)
-        self.generator.disable_auto_parent(name)
-
-    def make_control(self, name, pos, length, direction=FORWARD):
-        name = self.copy_bone(self.bones.org.main, name)
-        bone = self.get_bone(name)
-        bone.head = pos
-        bone.tail = pos + direction * length
-        align_bone_z_axis(self.obj, name, UP)
-        return name
-
-    def make_point_bone(self, src, name, pos, length):
-        name = self.copy_bone(src, name, length=length)
-        put_bone(self.obj, name, pos)
-        return name
-
-    def make_armature(self, bone, targets):
-        con = self.make_constraint(
-            bone, 'ARMATURE', targets=targets, use_deform_preserve_volume=True)
-        self.make_constraint(bone, 'LIMIT_ROTATION')
-        return con
-
     # --------------------------------------------------------------- bones
 
     def generate_bones(self):
@@ -279,14 +247,14 @@ class Rig(BaseRig):
                 pt.normal = normal if normal.dot(FORWARD) >= 0 else -normal
 
         # Main controls
-        ctrl.master = self.make_control(self.base, self.mid, width * 0.5)
+        main = org.main
+        ctrl.master = self.make_control(main, self.base, self.mid, width * 0.5)
         for lip in LIPS:
-            ctrl[lip] = self.make_control(f"{self.base}_{lip}", center[lip], width * 0.15,
-                                          self.points[('C', lip)].normal)
+            ctrl[lip] = self.make_control(main, f"{self.base}_{lip}", center[lip],
+                                          width * 0.15, self.points[('C', lip)].normal)
         for s in SIDES:
-            ctrl[f'corner_{s}'] = self.make_control(
-                f"{self.base}_corner.{s}", corner[s], width * 0.15,
-                self.points[('corner', s)].normal)
+            ctrl[f'corner_{s}'] = self.make_control(main, f"{self.base}_corner.{s}", corner[s],
+                                                    width * 0.15, self.points[('corner', s)].normal)
 
         # Jaw follow
         if self.jaw:
@@ -607,15 +575,6 @@ class Rig(BaseRig):
             create_circle_widget(self.obj, self.corner_ctrl(s), radius=0.6, widget_force_new=True)
         for name in ctrl.tweaks:
             create_sphere_widget(self.obj, name, radius=0.5)
-
-    def make_shape_widget(self, bone_name, points, cyclic=False):
-        """Widget from an armature-space polyline, converted to the bone's space."""
-        bone = self.obj.data.bones[bone_name]
-        to_bone = bone.matrix_local.inverted()
-        local = [(to_bone @ p) / bone.length for p in points]
-        # Shape depends on the lip layout, so rebuild it on every generation
-        create_polyline_widget(self.obj, bone_name, points=local, cyclic=cyclic,
-                               widget_force_new=True)
 
     # ---------------------------------------------------------- parameters
 
